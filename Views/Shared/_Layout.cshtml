@@ -1,0 +1,120 @@
+﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Customer Record Management System – Daily Expense Tracker</title>
+    <script type="importmap"></script>
+    <!-- Inline script to prevent dark mode flash -->
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            } else {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/ExpenseTracker.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+</head>
+<body class="app-layout">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <a class="sidebar-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                <i class="fa-solid fa-receipt me-2"></i>
+                <span class="sidebar-brand-text">Expense Tracker</span>
+            </a>
+        </div>
+        <nav class="sidebar-nav">
+            @{ 
+                var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+                var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+            }
+            <a class="sidebar-link @(currentController == "Home" && currentAction == "Index" ? "active" : "")" asp-area="" asp-controller="Home" asp-action="Index">
+                <i class="fa-solid fa-house me-3"></i>
+                <span>Home</span>
+            </a>
+            <a class="sidebar-link @(currentController == "Dashboard" ? "active" : "")" asp-area="" asp-controller="Dashboard" asp-action="Index">
+                <i class="fa-solid fa-chart-pie me-3"></i>
+                <span>Dashboard</span>
+            </a>
+            <a class="sidebar-link @(currentController == "Expenses" ? "active" : "")" asp-area="" asp-controller="Expenses" asp-action="Index">
+                <i class="fa-solid fa-list me-3"></i>
+                <span>Expenses</span>
+            </a>
+            <a class="sidebar-link @(currentController == "Budget" ? "active" : "")" asp-area="" asp-controller="Budget" asp-action="Index">
+                <i class="fa-solid fa-wallet me-3"></i>
+                <span>Budget</span>
+            </a>
+            <a class="sidebar-link @(currentController == "Home" && currentAction == "Privacy" ? "active" : "")" asp-area="" asp-controller="Home" asp-action="Privacy">
+                <i class="fa-solid fa-shield-halved me-3"></i>
+                <span>Privacy</span>
+            </a>
+        </nav>
+    </aside>
+    <div class="main-wrapper">
+        <header class="top-navbar">
+            <button class="sidebar-toggle" id="sidebarToggle">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <div class="top-navbar-right">
+                <button class="sidebar-toggle" id="themeToggle">
+                    <i class="fa-solid fa-moon" id="themeIcon"></i>
+                </button>
+                @Html.Partial("_LoginPartial")
+            </div>
+        </header>
+        <main class="main-content">
+            <div class="container-xxl py-4">
+                @RenderBody()
+            </div>
+        </main>
+        <footer class="app-footer">
+            <div class="container">
+                &copy; 2026 - ExpenseTracker by Muhammad-ul-Hussain (65324) - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            </div>
+        </footer>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Sidebar toggle
+        document.getElementById('sidebarToggle').addEventListener('click', function() {
+            document.body.classList.toggle('sidebar-collapsed');
+        });
+
+        // Theme toggle
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        const savedTheme = localStorage.getItem('theme');
+
+        // Set initial icon based on saved theme
+        if (savedTheme === 'dark') {
+            themeIcon.className = 'fa-solid fa-sun';
+        } else {
+            themeIcon.className = 'fa-solid fa-moon';
+        }
+
+        themeToggle.addEventListener('click', function() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            if (currentTheme === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'light');
+                themeIcon.className = 'fa-solid fa-moon';
+                localStorage.setItem('theme', 'light');
+            } else {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                themeIcon.className = 'fa-solid fa-sun';
+                localStorage.setItem('theme', 'dark');
+            }
+        });
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

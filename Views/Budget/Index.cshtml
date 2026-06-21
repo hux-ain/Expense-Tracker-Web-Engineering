@@ -1,0 +1,40 @@
+@model ExpenseTracker.Models.MonthlyBudget
+@{
+    ViewData["Title"] = "Budget";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="h4 mb-0">Monthly Budget</h2>
+        <div class="text-muted small">Set a budget limit for the current month.</div>
+    </div>
+    <a class="btn btn-outline-primary" asp-controller="Dashboard" asp-action="Index"><i class="fa-solid fa-chart-pie me-1"></i>Dashboard</a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form asp-action="Index" method="post" class="row g-3 align-items-end">
+            @Html.AntiForgeryToken()
+            <div class="col-md-4">
+                <label class="form-label">Year</label>
+                <input class="form-control" value="@Model.Year" disabled />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Month</label>
+                <input class="form-control" value="@Model.Month" disabled />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Monthly Limit</label>
+                <input class="form-control" asp-for="MonthlyLimit" inputmode="decimal" step="0.01" />
+                <span asp-validation-for="MonthlyLimit" class="text-danger"></span>
+            </div>
+            <div class="col-12">
+                <button class="btn btn-primary" type="submit"><i class="fa-solid fa-check me-1"></i>Save Budget</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,266 @@
+@model ExpenseTracker.Models.ViewModels.DashboardViewModel
+@using ExpenseTracker.Models
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Dashboard";
+    var chartLabels = Model.CategoryTotals.Select(x => x.Category.ToString()).ToList();
+    var chartValues = Model.CategoryTotals.Select(x => x.Total).ToList();
+    var budgetPercent = Model.Budget.HasBudget && Model.Budget.MonthlyLimit > 0
+        ? Math.Min(100m, (Model.Budget.Spent / Model.Budget.MonthlyLimit) * 100m)
+        : 0m;
+}
+
+<div class="mb-4">
+    <div class="d-flex justify-content-between align-items-end">
+        <div>
+            <h2 class="display-6 fw-bold mb-1">Dashboard</h2>
+            <p class="text-muted mb-0">Welcome back! Here's your financial overview.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-primary shadow-sm" asp-controller="Expenses" asp-action="Create">
+                <i class="fa-solid fa-plus me-1"></i> Add Expense
+            </a>
+        </div>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show shadow-sm border-0" role="alert">
+        <i class="fa-solid fa-check-circle me-1"></i> @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (Model.Budget.IsExceeded)
+{
+    <div class="alert budget-alert mb-4 shadow-sm" role="alert">
+        <div class="d-flex">
+            <div class="me-3">
+                <i class="fa-solid fa-triangle-exclamation fa-xl text-danger"></i>
+            </div>
+            <div>
+                <h5 class="alert-heading h6 fw-bold">Budget Exceeded!</h5>
+                <p class="mb-0 small">You've spent @Model.Budget.Spent.ToString("C") this month, exceeding your limit of @Model.Budget.MonthlyLimit.ToString("C").</p>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="row g-4 mb-4">
+    <!-- Summary Cards -->
+    <div class="col-md-6 col-lg-3">
+        <div class="card h-100 p-3">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="text-muted small fw-bold text-uppercase">Total Spent</div>
+                <div class="app-badge bg-primary bg-opacity-10 text-primary mb-0" style="width: 32px; height: 32px;">
+                    <i class="fa-solid fa-dollar-sign small"></i>
+                </div>
+            </div>
+            <h3 class="fw-bold mb-0">@Model.Summary.TotalExpenses.ToString("C")</h3>
+            <div class="small text-muted mt-1">@Model.Summary.ExpenseCount transactions</div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-3">
+        <div class="card h-100 p-3">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="text-muted small fw-bold text-uppercase">Budget Status</div>
+                <div class="app-badge bg-success bg-opacity-10 text-success mb-0" style="width: 32px; height: 32px;">
+                    <i class="fa-solid fa-wallet small"></i>
+                </div>
+            </div>
+            @if (Model.Budget.HasBudget)
+            {
+                <h3 class="fw-bold mb-0">@((Model.Budget.MonthlyLimit - Model.Budget.Spent).ToString("C"))</h3>
+                <div class="small text-muted mt-1">Remaining</div>
+                <div class="progress mt-2" style="height: 6px;">
+                    <div class="progress-bar @(Model.Budget.IsExceeded ? "bg-danger" : "bg-success")" 
+                         role="progressbar" 
+                         style="width: @budgetPercent%" 
+                         aria-valuenow="@budgetPercent" 
+                         aria-valuemin="0" 
+                         aria-valuemax="100"></div>
+                </div>
+            }
+            else
+            {
+                <h3 class="fw-bold mb-0 text-muted">No Budget</h3>
+                <a asp-controller="Budget" asp-action="Index" class="small text-primary text-decoration-none mt-1 d-block">Set Limit &rarr;</a>
+            }
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <form class="row g-2 align-items-end" method="get">
+                    <div class="col-sm-4">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Period</label>
+                        <div class="input-group input-group-sm">
+                            <input class="form-control" type="date" name="from" value="@(Model.Filter.From?.ToString("yyyy-MM-dd") ?? "")" placeholder="From" />
+                            <input class="form-control" type="date" name="to" value="@(Model.Filter.To?.ToString("yyyy-MM-dd") ?? "")" placeholder="To" />
+                        </div>
+                    </div>
+                    <div class="col-sm-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Category</label>
+                        <select class="form-select form-select-sm" name="category">
+                            <option value="">All Categories</option>
+                            @foreach (ExpenseCategory c in Enum.GetValues(typeof(ExpenseCategory)))
+                            {
+                                <option value="@((int)c)" selected="@(Model.Filter.Category == (int)c)">@c</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-sm-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Search</label>
+                        <input class="form-control form-control-sm" name="search" value="@(Model.Filter.Search ?? "")" placeholder="Description..." />
+                    </div>
+                    <div class="col-sm-2 d-grid">
+                        <button class="btn btn-primary btn-sm mb-1" type="submit">Apply</button>
+                        <a class="btn btn-outline-secondary btn-sm" asp-action="Index">Reset</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header bg-transparent border-0 pt-3 pb-0 d-flex justify-content-between align-items-center">
+                <h5 class="h6 fw-bold mb-0 text-uppercase text-muted">Spending Trends</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="categoryBar" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                 <h5 class="h6 fw-bold mb-0 text-uppercase text-muted">By Category</h5>
+            </div>
+            <div class="card-body d-flex align-items-center justify-content-center">
+                <div style="width: 100%; max-width: 280px;">
+                    <canvas id="categoryPie"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header bg-transparent border-0 pt-3 pb-0 d-flex justify-content-between align-items-center">
+        <h5 class="h6 fw-bold mb-0 text-uppercase text-muted">Recent Transactions</h5>
+        <a class="small text-decoration-none fw-bold" asp-controller="Expenses" asp-action="Index">View All &rarr;</a>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="border-0 ps-3 rounded-start">Date</th>
+                        <th class="border-0">Category</th>
+                        <th class="border-0">Description</th>
+                        <th class="border-0 text-end pe-3 rounded-end">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (Model.Expenses.Count == 0)
+                {
+                    <tr><td colspan="4" class="text-center text-muted py-5">No expenses found for this period.</td></tr>
+                }
+                else
+                {
+                    foreach (var e in Model.Expenses.Take(8))
+                    {
+                        <tr>
+                            <td class="ps-3 text-muted">@e.Date.ToString("MMM dd, yyyy")</td>
+                            <td>
+                                <span class="badge rounded-pill bg-light text-dark border">
+                                    @e.Category
+                                </span>
+                            </td>
+                            <td><span class="fw-medium text-dark">@e.Description</span></td>
+                            <td class="text-end pe-3 fw-bold">@e.Amount.ToString("C")</td>
+                        </tr>
+                    }
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const labels = @Html.Raw(JsonSerializer.Serialize(chartLabels));
+    const values = @Html.Raw(JsonSerializer.Serialize(chartValues));
+
+    // Modern palette
+    const palette = [
+        "#667eea", "#764ba2", "#84fab0", "#8fd3f4", "#a18cd1", "#fbc2eb", "#fa709a", "#fee140"
+    ];
+
+    const pieCtx = document.getElementById("categoryPie");
+    if (pieCtx) {
+        new Chart(pieCtx, {
+            type: "doughnut",
+            data: { 
+                labels, 
+                datasets: [{ 
+                    data: values, 
+                    backgroundColor: palette,
+                    borderWidth: 0,
+                    hoverOffset: 4
+                }] 
+            },
+            options: { 
+                plugins: { 
+                    legend: { position: "bottom", labels: { usePointStyle: true, padding: 20 } } 
+                },
+                cutout: '70%',
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+    }
+
+    const barCtx = document.getElementById("categoryBar");
+    if (barCtx) {
+        new Chart(barCtx, {
+            type: "bar",
+            data: { 
+                labels, 
+                datasets: [{ 
+                    label: "Total Spent", 
+                    data: values, 
+                    backgroundColor: palette[0],
+                    borderRadius: 8,
+                    barThickness: 30
+                }] 
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { 
+                    y: { 
+                        beginAtZero: true, 
+                        grid: { borderDash: [2, 4], color: "#e5e7eb" },
+                        ticks: { font: { size: 11 } }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { size: 11 } }
+                    }
+                }
+            }
+        });
+    }
+</script>
+}
+

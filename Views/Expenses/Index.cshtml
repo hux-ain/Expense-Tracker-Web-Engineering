@@ -1,0 +1,134 @@
+@model IReadOnlyList<ExpenseTracker.Models.Expense>
+@using ExpenseTracker.Models
+@{
+    ViewData["Title"] = "Expenses";
+    var from = (DateOnly?)ViewBag.From;
+    var to = (DateOnly?)ViewBag.To;
+    var category = (int?)ViewBag.Category;
+    var search = (string?)ViewBag.Search;
+    var total = (decimal)(ViewBag.Total ?? 0m);
+}
+
+<div class="mb-4">
+    <div class="d-flex justify-content-between align-items-end">
+        <div>
+            <h2 class="display-6 fw-bold mb-1">Expenses</h2>
+            <p class="text-muted mb-0">Manage your daily spending records.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-primary shadow-sm" asp-action="Create">
+                <i class="fa-solid fa-plus me-1"></i> Add Expense
+            </a>
+            <a class="btn btn-outline-secondary shadow-sm"
+               asp-action="ExportCsv"
+               asp-route-from="@(from?.ToString("yyyy-MM-dd"))"
+               asp-route-to="@(to?.ToString("yyyy-MM-dd"))"
+               asp-route-category="@(category)"
+               asp-route-search="@(search)">
+                <i class="fa-solid fa-file-csv me-1"></i> Export CSV
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-9">
+        <div class="card h-100">
+            <div class="card-body">
+                <form class="row g-2 align-items-end" method="get">
+                    <div class="col-sm-6 col-md-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">From</label>
+                        <input class="form-control" type="date" name="from" value="@(from?.ToString("yyyy-MM-dd") ?? "")" />
+                    </div>
+                    <div class="col-sm-6 col-md-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">To</label>
+                        <input class="form-control" type="date" name="to" value="@(to?.ToString("yyyy-MM-dd") ?? "")" />
+                    </div>
+                    <div class="col-sm-6 col-md-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Category</label>
+                        <select class="form-select" name="category">
+                            <option value="">All Categories</option>
+                            @foreach (ExpenseCategory c in Enum.GetValues(typeof(ExpenseCategory)))
+                            {
+                                <option value="@((int)c)" selected="@(category == (int)c)">@c</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-sm-6 col-md-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Search</label>
+                        <input class="form-control" name="search" value="@(search ?? "")" placeholder="Description..." />
+                    </div>
+                    <div class="col-12 d-flex gap-2 mt-3">
+                        <button class="btn btn-primary btn-sm" type="submit"><i class="fa-solid fa-magnifying-glass me-1"></i> Apply Filters</button>
+                        <a class="btn btn-outline-secondary btn-sm" asp-action="Index"><i class="fa-solid fa-rotate-left me-1"></i> Reset</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3">
+        <div class="card h-100 p-3 bg-light border-0">
+            <div class="d-flex flex-column justify-content-center h-100">
+                <div class="text-muted small fw-bold text-uppercase mb-1">Total (Filtered)</div>
+                <h3 class="fw-bold mb-0 text-primary">@total.ToString("C")</h3>
+                <div class="text-muted small mt-1">@Model.Count transaction(s) found</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="bg-light">
+                <tr>
+                    <th class="border-0 ps-3 rounded-start">Date</th>
+                    <th class="border-0">Category</th>
+                    <th class="border-0 text-end">Amount</th>
+                    <th class="border-0">Description</th>
+                    <th class="border-0 rounded-end text-end pe-3">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr>
+                    <td colspan="5" class="text-center text-muted py-5">
+                        <div class="d-flex flex-column align-items-center">
+                            <i class="fa-solid fa-inbox fa-3x mb-3 text-light"></i>
+                            <p class="mb-0">No expenses found for the selected filters.</p>
+                        </div>
+                    </td>
+                </tr>
+            }
+            else
+            {
+                foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="ps-3 text-muted">@item.Date.ToString("MMM dd, yyyy")</td>
+                        <td>
+                            <span class="badge rounded-pill bg-light text-dark border">
+                                @item.Category
+                            </span>
+                        </td>
+                        <td class="text-end fw-bold">@item.Amount.ToString("C")</td>
+                        <td class="text-muted">@item.Description</td>
+                        <td class="text-end pe-3">
+                            <div class="btn-group">
+                                <a class="btn btn-sm btn-outline-primary border-0" asp-action="Edit" asp-route-id="@item.Id" title="Edit">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </a>
+                                <a class="btn btn-sm btn-outline-danger border-0" asp-action="Delete" asp-route-id="@item.Id" title="Delete">
+                                    <i class="fa-solid fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
